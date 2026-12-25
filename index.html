@@ -216,7 +216,7 @@ function buildXlsx(o){
     const nvN=o.staff.length+2;files['xl/worksheets/sheetNV.xml']=te.encode(nvSheet(o.staff));
     if(tr){
       title='Bảng chấm công ngày trực';const st=new Date(o.start+'T00:00:00Z'),days=o.weeks*7,at=i=>new Date(st.getTime()+i*864e5);
-      put('S5',o.m);put('U5','năm '+o.y);put('I6',o.weeks);put('P6',serial(st));put('Z6',{f:'P6+(I6*7)-1',v:serial(at(days-1))});
+      put('A4',`BẢNG CHẤM CÔNG NGÀY TRỰC (${cuTruc(o)})`);put('S5',o.m);put('U5','năm '+o.y);put('I6',o.weeks);put('P6',serial(st));put('Z6',{f:'P6+(I6*7)-1',v:serial(at(days-1))});
       for(let i=0;i<35;i++){const c=colN(4+i),pr=colN(3+i),ok=i<days;
         put(c+8,{f:i===0?'P6':i<28?`${pr}8+1`:`IF($I$6=4,"",${pr}8+1)`,v:ok?serial(at(i)):''});
         put(c+9,{f:`IF(${c}8="","",IF(WEEKDAY(${c}8)=1,"CN","T"&WEEKDAY(${c}8)))`,v:ok?WD[at(i).getUTCDay()]:''})}
@@ -309,7 +309,7 @@ function buildDocx(o){
   h[R.length]=280;R.push([H(cc?'Cộng':'Cộng:',{span:lead.length+n,al:cc?'center':'right'}),...sum.map(v=>H(v.toLocaleString('vi-VN',o.type==='dh'?{minimumFractionDigits:1}:{})))]);
   const top=cc?wtable([5200,10700],[[{lines:[{t:o.cap,b:1,sz:12},{t:o.unit,b:1,sz:12,u:1}]},{lines:[{t:'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',b:1,sz:12},{t:'Độc lập - Tự do - Hạnh phúc',b:1,sz:12,u:1}]}]],{border:false}):
     wtable([5200,5700,5000],[[{lines:[{t:o.cap,sz:12},{t:o.unit,b:1,sz:12,u:1}]},{t:''},{lines:[{t:'Mẫu số C02b-HD',b:1,sz:9},{t:'(Ban hành kèm theo Thông tư 24/2024/TT-BTC',i:1,sz:9},{t:'ngày 17/4/2024 của Bộ trưởng Bộ Tài chính)',i:1,sz:9}]}]],{border:false});
-  const T=cc?'BẢNG CHẤM CÔNG':tr?'BẢNG CHẤM CÔNG NGÀY TRỰC (QUYẾT ĐỊNH 73)':'BẢNG CHẤM CÔNG NGÀY LÀM VIỆC HƯỞNG CHẾ ĐỘ ĐỘC HẠI HIỆN VẬT (THÔNG TƯ 24)';
+  const T=cc?'BẢNG CHẤM CÔNG':tr?`BẢNG CHẤM CÔNG NGÀY TRỰC (${cuTruc(o)})`:'BẢNG CHẤM CÔNG NGÀY LÀM VIỆC HƯỞNG CHẾ ĐỘ ĐỘC HẠI HIỆN VẬT (THÔNG TƯ 24)';
   let b=top+wp(T,{b:1,sz:14,al:'center',be:120})+wp(`Tháng ${o.m} năm ${o.y}`,{sz:12,b:!cc,al:'center',af:cc?100:0});
   if(!cc)b+=wp(`${tr?o.weeks+' tuần. ':''}Từ ngày: ${fmt(days[0])}   đến ngày: ${fmt(days.at(-1))}`,{sz:11,al:'center',af:80});
   b+=wtable(W,R,{head:hd,h});
@@ -357,13 +357,15 @@ function tetJD(y){const a=m11(y-1),b=m11(y),k=Math.floor(.5+(a-2415021.076998695
  return{tet:newMoon(k+off),k:k+off,a,b,leap:(()=>{if(b-a<=365)return 0;let i=1,last,arc=sunL(newMoon(k+1));do{last=arc;i++;arc=sunL(newMoon(k+i))}while(arc!==last&&i<14);return k+i-1})()}}
 const iso=d=>d.toISOString().slice(0,10),jdIso=j=>iso(new Date((j-2440588)*864e5));
 const holC={};
-function autoHol(y){if(holC[y])return holC[y];const h={[`${y}-01-01`]:'Tết Dương lịch',[`${y}-04-30`]:'Ngày Chiến thắng',[`${y}-05-01`]:'Quốc tế Lao động',[`${y}-09-02`]:'Quốc khánh'};
+function autoHol(y){if(holC[y])return holC[y];const h={[`${y}-01-01`]:'Tết Dương lịch',[`${y}-04-30`]:'Ngày Chiến thắng',[`${y}-05-01`]:'Quốc tế Lao động',[`${y}-09-02`]:'Quốc khánh'};if(y>=2026)h[`${y}-11-24`]='Ngày Văn hóa Việt Nam'; // Nghị quyết 28/2026/QH16
  const T=tetJD(y);h[jdIso(T.tet-1)]='Tết Nguyên đán (cuối tháng Chạp)';for(let i=0;i<4;i++)h[jdIso(T.tet+i)]=`Tết Nguyên đán (mùng ${i+1})`;
  let k=T.k+2;if(T.leap&&T.leap>T.k&&T.leap<=k)k++;h[jdIso(newMoon(k)+9)]='Giỗ Tổ Hùng Vương';return holC[y]=h}
 const holName=s=>db.set.hol.del[s]?null:db.set.hol.add[s]||autoHol(+s.slice(0,4))[s]||null;
 const ndays=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 /* Kỳ trực: tuần thuộc tháng nào tính theo ngày thứ Năm của tuần => các tháng nối tiếp, không trùng, không sót */
 function period(y,m){const mon=t=>{const d=new Date(t);return t-((d.getUTCDay()+6)%7)*864e5};const first=(Y,M)=>{let t=mon(Date.UTC(Y,M-1,1));if(new Date(t+3*864e5).getUTCMonth()!==(M-1))t+=7*864e5;return t};const a=first(y,m),b=m===12?first(y+1,1):first(y,m+1);return{start:iso(new Date(a)),weeks:Math.round((b-a)/6048e5)}}
+/* Phụ cấp trực: Nghị định 192/2026/NĐ-CP thay Quyết định 73/2011/QĐ-TTg từ 15/7/2026 */
+const ND192='2026-07-15',ktKy=s=>iso(new Date(Date.parse(s.start+'T00:00:00Z')+(s.weeks*7-1)*864e5)),cuTruc=s=>ktKy(s)<ND192?'QUYẾT ĐỊNH 73':'NGHỊ ĐỊNH 192';
 /* --- công thức --- */
 const keysOf=s=>String(s).split(',').map(x=>x.trim()).filter(Boolean);
 const lo=s=>String(s).toLocaleLowerCase('vi');
@@ -418,7 +420,7 @@ async function sync(u,ms,dn){const r=await call(u.on?{op:'st',i:u.i,u:u.u,dn:dn?
 async function admCall(o){const t=await sign({adm:1,t:Date.now(),...o}),[p,g]=t.split('.');return await call({op:'adm',p,g},30000)}
 
 /* ===== GIAO DIỆN ===== */
-const APP='Chấm công - Trực - Độc hại',VER='1.6.0';
+const APP='Chấm công - Trực - Độc hại',VER='1.6.1';
 const SI={SP:'📦','+':'✅','Ô':'🤒','Cô':'👶',TS:'🤰',T:'🩹',C:'🧳',L:'🎉',TB:'🌤️',CN:'🏖️',P:'🌴',H:'🎓',NB:'😴',KL:'💸',N:'⛔','LĐ':'🎖️',R:'🌙'},TI={T2:'💼',T3:'💼',T4:'💼',T5:'💼',T6:'💼',T7:'🌤️',CN:'🏖️',LT:'🎉'},MI=['🟢','🟡','🟠','🔴'];
 const SHEETID='1jf1x2WgAX1X8ydqQS_lfMsDW-7lt7zkAAID9Rrb9RcA';
 const TN={cc:'Bảng chấm công',tr:'Tổng hợp tiền trực',dh:'Tổng hợp tiền độc hại'};
@@ -616,7 +618,8 @@ function savedList(){const L=Object.entries(db.sheets).filter(([,s])=>s.type===G
 function money(){const t=G.type,C=db.set[t].cols,has=C.some(c=>c.gia>0),off=t==='tr'?0:1,adm=me.role==='admin'&&Object.keys(me.stk).length>0;if(!G.s.rows.length)return toast('Bảng chưa có nhân viên.',1);
  if(!has)return dlg('Bảng tính tiền',`<p>Chưa có đơn giá. Admin nhập đơn giá từng ${t==='tr'?'loại ngày trực':'mức độc hại'} trong tab Cài đặt theo quy định đang áp dụng tại đơn vị, sau đó phần mềm tự nhân ra thành tiền.</p>`);
  const R=G.s.rows.map((r,i)=>{const v=calcRow(t,r,db.set,G.n).slice(off);return[i+1,r.ma,r.ten,...(adm?[me.stk[r.ma]||'']:[]),...v,v.reduce((a,x,j)=>a+x*C[j].gia,0)]}),n0=adm?4:3,head=['Stt','Mã viên chức','Họ và tên',...(adm?['Số tài khoản']:[]),...C.map(c=>`${c.t} (${c.gia.toLocaleString('vi-VN')} đ)`),'Thành tiền (đồng)'],sum=C.map((_,j)=>R.reduce((a,r)=>a+r[n0+j],0)),tot=R.reduce((a,r)=>a+r.at(-1),0),title=t==='tr'?'BẢNG TỔNG HỢP TIỀN TRỰC':'BẢNG TỔNG HỢP TIỀN ĐỘC HẠI HIỆN VẬT',subt=`Tháng ${S.m} năm ${S.y}`;
- const d=dlg(title,`<div class="lw" style="max-height:50vh"><table class="l"><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${R.map(r=>`<tr>${r.map((v,i)=>`<td class="${i>=n0?'num':''}">${typeof v==='number'?v.toLocaleString('vi-VN'):esc(v)}</td>`).join('')}</tr>`).join('')}<tr><td colspan="${n0}"><b>Cộng</b></td>${[...sum,tot].map(v=>`<td class="num"><b>${v.toLocaleString('vi-VN')}</b></td>`).join('')}</tr></table></div><div class="grp"><button type="button" id="mx" class="pri">Xuất Excel</button> <button type="button" id="mw" class="pri">Xuất Word</button></div>`);
+ const nt=t==='dh'?'Số tiền là giá trị bồi dưỡng bằng hiện vật để dự trù, không chi trả bằng tiền thay hiện vật.':G.s.start<ND192&&ktKy(G.s)>=ND192?'Kỳ này có ngày trước và sau 15/7/2026. Các ngày trước 15/7 hưởng mức cũ, hãy tính riêng.':'';
+ const d=dlg(title,`${nt?`<p class="n">⚠️ ${nt}</p>`:''}<div class="lw" style="max-height:50vh"><table class="l"><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${R.map(r=>`<tr>${r.map((v,i)=>`<td class="${i>=n0?'num':''}">${typeof v==='number'?v.toLocaleString('vi-VN'):esc(v)}</td>`).join('')}</tr>`).join('')}<tr><td colspan="${n0}"><b>Cộng</b></td>${[...sum,tot].map(v=>`<td class="num"><b>${v.toLocaleString('vi-VN')}</b></td>`).join('')}</tr></table></div><div class="grp"><button type="button" id="mx" class="pri">Xuất Excel</button> <button type="button" id="mw" class="pri">Xuất Word</button></div>`);
  const W=[6,12,28,...(adm?[20]:[]),...C.map(()=>15),18],nm=fname(`${t==='tr'?'Bang tien truc':'Bang tien doc hai'} - ${S.unit} - T${p2(S.m)}-${S.y}`),base={title,sub:subt,cap:db.set.cap,unit:S.unit,head,widths:W};
  $('#mx',d).onclick=()=>{const T={};sum.forEach((v,j)=>T[n0+j]=v);T[head.length-1]=tot;dl(simpleXlsx({...base,sheet:'Tien',rows:R.map(r=>[...r.slice(0,-1),k=>({f:C.map((c,j)=>`${colN(n0+1+j)}${k}*${c.gia}`).join('+'),v:r.at(-1)})]),total:T,foot:['Người tổng kết','Trưởng khoa','Thủ trưởng đơn vị']}),nm+'.xlsx')};
  $('#mw',d).onclick=()=>{const z=['','','Cộng',...(adm?['']:[]),...sum,tot];z.bold=1;dl(simpleDocx({...base,rows:[...R,z],cat:'Bảng tiền'}),nm+'.docx')}}
@@ -692,8 +695,8 @@ function vSet(){G=null;const t=db.set,adm=me.role==='admin',a=canEdit(),dis=a?''
  $('main').innerHTML=`${a?(adm?'':'<p class="n">Thay đổi ở đây chỉ áp dụng cho phần mềm trên máy này, không ảnh hưởng máy khác.</p>'):'<p class="n">Tài khoản Chỉ xem không sửa được cài đặt. Vẫn đổi được mật khẩu và sao lưu dữ liệu.</p>'}${adm?'':`<div class="card"><h2 data-i="👤">Tài khoản của tôi</h2><p class="n">${esc(me.n)}, ${esc(me.i)}, quyền ${me.role==='edit'?'Người chấm công':'Chỉ xem'}.</p><button id="mpw">Đổi mật khẩu</button></div>`}
  <div class="card"><h2 data-i="🏥">Đơn vị</h2><div class="row2"><label class="f">Đơn vị cấp trên (dòng 1 trên biểu mẫu)${I('cap',t.cap)}</label><label class="f">Khoa, phòng mặc định${I('unit',t.unit)}</label><label class="f">Địa danh khi ghi ngày ký${I('diaDanh',t.diaDanh)}</label></div></div>
  <div class="card"><h2 data-i="🗓️">Bảng chấm công</h2><p class="n">Mỗi ký hiệu được đếm vào cột công đã chọn. File Excel xuất ra dùng đúng công thức này.</p><table class="l"><tr><th>Ký hiệu</th><th>Ý nghĩa</th><th>Quy ra công</th><th></th></tr>${t.cc.sym.map((s,i)=>`<tr><td>${I(`cc.sym.${i}.k`,s.k,'style="width:70px"')}</td><td>${I(`cc.sym.${i}.t`,s.t)}</td><td><select data-p="cc.sym.${i}.col" ${dis}>${Q.map(([v,l])=>`<option value="${v}" ${s.col===v?'selected':''}>${l}</option>`).join('')}</select></td><td>${a?`<button class="bad" data-rs="${i}">Bỏ</button>`:''}</td></tr>`).join('')}</table>${a?'<p><button id="as">Thêm ký hiệu</button></p>':''}<label class="f" style="max-width:220px">Số ô bằng 1 công${I('cc.div',t.cc.div,'type="number" min="1" data-n')}</label></div>
- <div class="card"><h2 data-i="🌙">Tiền trực</h2><p class="n">Công ngày trực = số ô có ký hiệu × hệ số. Đơn giá dùng cho Bảng tính tiền.</p>${cols('tr')}</div>
- <div class="card"><h2 data-i="☣️">Tiền độc hại</h2><p class="n">Số ngày từng mức = số buổi chia cho số buổi mỗi ngày × hệ số.</p>${cols('dh')}<div class="row2" style="max-width:560px"><label class="f">Số buổi bằng 1 ngày${I('dh.div',t.dh.div,'type="number" min="1" data-n')}</label><label class="f">Ký hiệu chấm công được tính độc hại${I('dh.src',t.dh.src)}</label></div></div>
+ <div class="card"><h2 data-i="🌙">Tiền trực</h2><p class="n">Công ngày trực = số ô có ký hiệu × hệ số. Đơn giá dùng cho Bảng tính tiền.</p><p class="n">Từ 15/7/2026 theo Nghị định 192/2026/NĐ-CP, trực 24/24 giờ tại cơ sở hạng II: ngày thường 255.000 đ, thứ 7 và CN 331.500 đ, lễ tết 459.000 đ. Chưa gồm tiền ăn và mức 1,5 lần của khoa đặc biệt. Hỏi bộ phận Tài chính trước khi nhập.</p>${cols('tr')}</div>
+ <div class="card"><h2 data-i="☣️">Tiền độc hại</h2><p class="n">Số ngày từng mức = số buổi chia cho số buổi mỗi ngày × hệ số.</p><p class="n">Theo Thông tư 24/2022/TT-BLĐTBXH, bồi dưỡng độc hại phải bằng hiện vật, không trả tiền thay. Đơn giá ở đây để dự trù giá trị hiện vật.</p>${cols('dh')}<div class="row2" style="max-width:560px"><label class="f">Số buổi bằng 1 ngày${I('dh.div',t.dh.div,'type="number" min="1" data-n')}</label><label class="f">Ký hiệu chấm công được tính độc hại${I('dh.src',t.dh.src)}</label></div></div>
  <div class="card"><h2 data-i="🎉">Ngày lễ, tết năm ${S.y}</h2><p class="n">Phần mềm tự tính theo lịch âm dương. Hãy đối chiếu thông báo nghỉ lễ hằng năm và thêm ngày nghỉ còn thiếu (ví dụ ngày nghỉ thứ hai dịp Quốc khánh).</p><table class="l">${hl.map(([d,n])=>`<tr><td style="width:120px">${d.split('-').reverse().join('/')}</td><td>${esc(n)}</td><td>${t.hol.del[d]?'Đã bỏ':''}</td><td>${a?`<button data-h="${d}">${t.hol.del[d]?'Dùng lại':'Bỏ'}</button>`:''}</td></tr>`).join('')}</table>${a?'<div class="bar" style="margin-top:10px"><label class="f">Ngày<input type="date" id="hd"></label><label class="f">Tên ngày nghỉ<input id="hn"></label><button id="ha">Thêm ngày lễ</button></div>':''}</div>
  <div class="card"><h2 data-i="💾">Sao lưu và chuyển dữ liệu</h2><p class="n">Dữ liệu nằm trong trình duyệt trên máy này, xoá lịch sử duyệt web có thể làm mất. ${db.backup?'Sao lưu gần nhất: '+new Date(db.backup).toLocaleString('vi-VN')+'.':'Chưa sao lưu lần nào.'} Có thể nhận file sao lưu của khoa khác để gộp về một máy.</p><div class="grp"><button id="bk" class="pri">Sao lưu ra file</button>${canEdit()?'<button id="rs">Nhận dữ liệu từ file sao lưu</button>':''}${a?'<button id="rf">Đưa ký hiệu và công thức về như mẫu</button>':''}${adm?'<button id="mk">Tạo bản phần mềm để gửi khoa khác</button>':''}</div></div>`;
  const setP=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],t)[l]=v};
