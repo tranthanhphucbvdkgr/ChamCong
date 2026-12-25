@@ -16,4 +16,6 @@ Zalo 0946.156.601 - Facebook tranthanhphucbvdkgr
 
 Bấm **Đăng ký**, điền thông tin và chờ Admin phê duyệt. Sau khi được duyệt, phần mềm dùng được cả khi mất mạng.
 
+Đổi mật khẩu bất cứ lúc nào bằng nút **Đổi mật khẩu** ở góc trên. Mật khẩu mới áp dụng trên máy đang dùng.
+
 Dữ liệu chấm công chỉ lưu trên máy đang dùng. Hãy vào Cài đặt, bấm **Sao lưu ra file** sau mỗi kỳ chấm công.
